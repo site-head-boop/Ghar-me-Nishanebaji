@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ghar Ka Nishana - House Target Fun</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* Custom Game Styling & Kid-Friendly Animations */
+    :root {
+      --bg-warm: #fff7ed;
+      --ink-dark: #2d1b0e;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Fredoka', 'Nunito', sans-serif;
+      background: radial-gradient(circle at top, #ffedd5 0%, #fed7aa 45%, #fdba74 100%);
+      color: var(--ink-dark);
+      overflow-x: hidden;
+    }
+
+    .game-shell {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .hud-pill {
+      background: rgba(255, 255, 255, 0.92);
+      border: 3px solid #f59e0b;
+      border-radius: 9999px;
+      box-shadow: 0 5px 0 #d97706, 0 10px 20px rgba(124, 45, 18, 0.14);
+    }
+
+    .canvas-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      min-height: 340px;
+      max-height: 70vh;
+      border-radius: 28px;
+      overflow: hidden;
+      border: 6px solid #fffbeb;
+      box-shadow:
+        0 0 0 4px #ea580c,
+        0 18px 36px rgba(124, 45, 18, 0.28);
+      background: #fef3c7;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    /* Tactile Bubble Game Buttons */
+    .btn-bubble {
+      font-family: 'Fredoka', sans-serif;
+      border-radius: 9999px;
+      border: 3px solid rgba(255, 255, 255, 0.85);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+      cursor: pointer;
+    }
+
+    .btn-bubble:hover {
+      filter: brightness(1.05);
+      transform: translateY(-2px);
+    }
+
+    .btn-bubble:active {
+      transform: translateY(3px);
+    }
+
+    .btn-play {
+      background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+      color: #ffffff;
+      box-shadow: 0 6px 0 #15803d, 0 12px 24px rgba(21, 128, 61, 0.35);
+    }
+
+    .btn-play:active {
+      box-shadow: 0 2px 0 #15803d;
+    }
+
+    .btn-amber {
+      background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+      color: #ffffff;
+      box-shadow: 0 5px 0 #b45309, 0 8px 16px rgba(180, 83, 9, 0.25);
+    }
+
+    .btn-amber:active {
+      box-shadow: 0 1px 0 #b45309;
+    }
+
+    .btn-sky {
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      color: #ffffff;
+      box-shadow: 0 5px 0 #0369a1, 0 8px 16px rgba(3, 105, 161, 0.25);
+    }
+
+    .btn-sky:active {
+      box-shadow: 0 1px 0 #0369a1;
+    }
+
+    .btn-rose {
+      background: linear-gradient(180deg, #fb7185 0%, #e11d48 100%);
+      color: #ffffff;
+      box-shadow: 0 5px 0 #be123c, 0 8px 16px rgba(190, 18, 60, 0.25);
+    }
+
+    .btn-rose:active {
+      box-shadow: 0 1px 0 #be123c;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .float-slow {
+      animation: floatSlow 2.6s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-shell">
+    <!-- Top HUD Bar -->
+    <header class="flex flex-wrap items-center justify-between gap-2 px-1">
+      <div class="flex items-center gap-2">
+        <div class="hud-pill px-4 py-1.5 flex items-center gap-2">
+          <span class="text-2xl">🎯</span>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold leading-none text-orange-700">Ghar Ka Nishana</h1>
+            <p class="text-[11px] font-bold text-amber-700 leading-tight">Soft Dart Masti</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Score, Level, Timer, Combo, High Score -->
+      <div class="flex flex-wrap items-center gap-2 text-sm sm:text-base font-bold">
+        <div class="hud-pill px-3.5 py-1.5 flex items-center gap-1.5 text-orange-800">
+          <span>⭐</span>
+          <span id="scoreDisplay">0</span>
+        </div>
+        <div class="hud-pill px-3.5 py-1.5 flex items-center gap-1.5 text-purple-800">
+          <span>🔥</span>
+          <span id="comboDisplay">x1</span>
+        </div>
+        <div class="hud-pill px-3.5 py-1.5 flex items-center gap-1.5 text-sky-800">
+          <span>🏠</span>
+          <span id="levelDisplay">Level 1/3</span>
+        </div>
+        <div class="hud-pill px-3.5 py-1.5 flex items-center gap-1.5 text-rose-700">
+          <span>⏱️</span>
+          <span id="timeDisplay">35s</span>
+        </div>
+        <div class="hud-pill px-3.5 py-1.5 flex items-center gap-1.5 text-amber-800">
+          <span>🏆</span>
+          <span id="highScoreDisplay">0</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Game Canvas Container -->
+    <main class="canvas-frame" id="canvasFrame">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Start Overlay -->
+      <div id="startOverlay" class="absolute inset-0 bg-amber-950/55 backdrop-blur-[3px] flex flex-col items-center justify-center p-4 text-center z-20">
+        <div class="bg-amber-50/95 border-4 border-orange-500 rounded-3xl px-6 py-5 sm:px-8 sm:py-6 max-w-xl w-full shadow-2xl">
+          <div class="text-4xl sm:text-5xl mb-1 float-slow">🩴🍲🥟🎯</div>
+          <h2 class="text-2xl sm:text-4xl font-bold text-orange-600">Ghar Ka Nishana!</h2>
+          <p class="text-sm sm:text-base font-bold text-amber-900 mt-1">
+            Mouse se nishana lagao aur <b>Click</b> ya <b>Spacebar</b> se soft dart maaro!
+          </p>
+
+          <div class="grid grid-cols-2 gap-2.5 mt-4 text-left text-xs sm:text-sm font-bold">
+            <div class="bg-emerald-100 border-2 border-emerald-400 rounded-2xl p-2.5 text-emerald-950">
+              ✅ <b>Hit Karo:</b> Chappal, Cooker, Fan, Samosa, Ladoo, Pillow, Chai!
+            </div>
+            <div class="bg-amber-100 border-2 border-amber-400 rounded-2xl p-2.5 text-amber-950">
+              ⚡ <b>Bonus:</b> Gecko &amp; Machhar (+25 pts!)
+            </div>
+            <div class="bg-rose-100 border-2 border-rose-400 rounded-2xl p-2.5 text-rose-950 col-span-2">
+              🚫 <b>Bachao!</b> Mummy ka <b>Belan</b> aur <b>Golden Kalash</b> mat maaro (-15 pts, funny reaction!)
+            </div>
+          </div>
+
+          <button id="startBtn" class="btn-bubble btn-play px-8 py-3 text-xl sm:text-2xl font-bold mt-5">
+            Khel Shuru Karo! ▶
+          </button>
+        </div>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div id="pauseOverlay" class="hidden absolute inset-0 bg-amber-950/55 backdrop-blur-[3px] flex flex-col items-center justify-center p-4 text-center z-20">
+        <div class="bg-amber-50 border-4 border-sky-500 rounded-3xl px-7 py-6 max-w-sm w-full shadow-2xl">
+          <div class="text-5xl mb-2">⏸️</div>
+          <h2 class="text-3xl font-bold text-sky-700">Game Ruka Hai</h2>
+          <p class="text-amber-900 font-bold mt-1">Thodi der chai break le lo!</p>
+          <div class="flex flex-wrap justify-center gap-3 mt-5">
+            <button id="resumeBtn" class="btn-bubble btn-play px-6 py-2.5 text-lg font-bold">
+              Phir Khele ▶
+            </button>
+            <button id="pauseRestartBtn" class="btn-bubble btn-amber px-6 py-2.5 text-lg font-bold">
+              Restart 🔄
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Level Clear / Game Over Overlay -->
+      <div id="endOverlay" class="hidden absolute inset-0 bg-amber-950/60 backdrop-blur-[3px] flex flex-col items-center justify-center p-4 text-center z-20">
+        <div class="bg-amber-50 border-4 border-orange-500 rounded-3xl px-7 py-6 max-w-md w-full shadow-2xl">
+          <div id="endEmoji" class="text-5xl mb-1">🎉</div>
+          <h2 id="endTitle" class="text-3xl font-bold text-orange-600">Shabash!</h2>
+          <p id="endMessage" class="text-amber-900 font-bold mt-1">Aapne ghar mein kamaal kar diya!</p>
+          <div class="flex justify-center gap-4 mt-4 text-lg font-bold">
+            <div class="bg-orange-100 border-2 border-orange-300 rounded-2xl px-4 py-2">
+              ⭐ Score: <span id="finalScore">0</span>
+            </div>
+            <div class="bg-amber-100 border-2 border-amber-300 rounded-2xl px-4 py-2">
+              🏆 Best: <span id="finalBest">0</span>
+            </div>
+          </div>
+          <div class="flex flex-wrap justify-center gap-3 mt-5">
+            <button id="nextOrReplayBtn" class="btn-bubble btn-play px-7 py-3 text-xl font-bold">
+              Agla Level ➡
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Control Buttons (Outside Canvas) -->
+    <footer class="flex flex-wrap items-center justify-center gap-3">
+      <button id="pauseBtn" class="btn-bubble btn-sky px-5 py-2 text-base sm:text-lg font-bold">
+        ⏸️ Pause
+      </button>
+      <button id="restartBtn" class="btn-bubble btn-amber px-5 py-2 text-base sm:text-lg font-bold">
+        🔄 Restart
+      </button>
+      <button id="soundBtn" class="btn-bubble btn-rose px-5 py-2 text-base sm:text-lg font-bold">
+        🔊 Awaaz: ON
+      </button>
+      <div class="hud-pill px-4 py-2 text-xs sm:text-sm font-bold text-amber-900">
+        💡 Tip: Mouse aim + Click / Spacebar = Dart!
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. WEB AUDIO SOUND ENGINE (Zero external audio URLs, cheerful kid sounds)
+      // =========================================================================
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.enabled = true;
+        }
+
+        ensureContext() {
+          if (!this.enabled) return null;
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              this.ctx = new AudioCtx();
+            }
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        }
+
+        playShoot() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(190, now + 0.12);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.14);
+        }
+
+        playHit(isBonus = false) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const notes = isBonus ? [587, 784, 1046] : [440, 660];
+          notes.forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            const t = now + i * 0.055;
+            osc.frequency.setValueAtTime(freq, t);
+            osc.frequency.exponentialRampToValueAtTime(freq * 1.18, t + 0.12);
+            gain.gain.setValueAtTime(0.2, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.15);
+          });
+        }
+
+        playPenalty() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.linearRampToValueAtTime(125, now + 0.26);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.3);
+        }
+
+        playLevelUp() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const fanfare = [523.25, 659.25, 783.99, 1046.5];
+          fanfare.forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            const t = now + i * 0.09;
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.2, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.24);
+          });
+        }
+      }
+
+      const sound = new SoundEngine();
+
+      // =========================================================================
+      // 2. GAME CONFIG & TARGET CATALOG
+      // =========================================================================
+      const LEVELS = [
+        { level: 1, name: 'Hall Masti', duration: 35, targetScore: 160, speedMult: 1.0, spawnInterval: 1.05, penaltyChance: 0.14 },
+        { level: 2, name: 'Kitchen Dhamaka', duration: 35, targetScore: 340, speedMult: 1.32, spawnInterval: 0.85, penaltyChance: 0.20 },
+        { level: 3, name: 'Full Ghar Hungama', duration: 40, targetScore: 540, speedMult: 1.62, spawnInterval: 0.68, penaltyChance: 0.24 }
+      ];
+
+      const TARGET_TYPES = [
+        { id: 'chappal', label: 'Chappal', emoji: '🩴', points: 15, radius: 34, kind: 'normal', motion: 'bounce' },
+        { id: 'cooker', label: 'Cooker', emoji: '🍲', points: 20, radius: 38, kind: 'normal', motion: 'wobble' },
+        { id: 'fan', label: 'Fan', emoji: '🌀', points: 20, radius: 36, kind: 'normal', motion: 'spin' },
+        { id: 'samosa', label: 'Samosa', emoji: '🥟', points: 15, radius: 33, kind: 'normal', motion: 'arc' },
+        { id: 'ladoo', label: 'Ladoo', emoji: '🟠', points: 15, radius: 31, kind: 'normal', motion: 'bounce' },
+        { id: 'pillow', label: 'Pillow', emoji: '🛋️', points: 15, radius: 37, kind: 'normal', motion: 'float' },
+        { id: 'chai', label: 'Chai Cup', emoji: '☕', points: 20, radius: 32, kind: 'normal', motion: 'wobble' },
+        { id: 'gecko', label: 'Chipkali!', emoji: '🦎', points: 30, radius: 28, kind: 'bonus', motion: 'zig' },
+        { id: 'mosquito', label: 'Machhar!', emoji: '🦟', points: 25, radius: 26, kind: 'bonus', motion: 'zig' },
+        { id: 'belan', label: 'Mummy Belan!', emoji: '🪵', points: -15, radius: 36, kind: 'penalty', motion: 'wobble' },
+        { id: 'kalash', label: 'Golden Kalash!', emoji: '🏺', points: -20, radius: 36, kind: 'penalty', motion: 'float' }
+      ];
+
+      const STORAGE_KEY = 'ghar_ka_nishana_highscore_v1';
+
+      // =========================================================================
+      // 3. GAME STATE & DOM REFS
+      // =========================================================================
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const canvasFrame = document.getElementById('canvasFrame');
+
+      const ui = {
+        score: document.getElementById('scoreDisplay'),
+        combo: document.getElementById('comboDisplay'),
+        level: document.getElementById('levelDisplay'),
+        time: document.getElementById('timeDisplay'),
+        highScore: document.getElementById('highScoreDisplay'),
+        startOverlay: document.getElementById('startOverlay'),
+        pauseOverlay: document.getElementById('pauseOverlay'),
+        endOverlay: document.getElementById('endOverlay'),
+        endEmoji: document.getElementById('endEmoji'),
+        endTitle: document.getElementById('endTitle'),
+        endMessage: document.getElementById('endMessage'),
+        finalScore: document.getElementById('finalScore'),
+        finalBest: document.getElementById('finalBest'),
+        nextOrReplayBtn: document.getElementById('nextOrReplayBtn'),
+        startBtn: document.getElementById('startBtn'),
+        pauseBtn: document.getElementById('pauseBtn'),
+        resumeBtn: document.getElementById('resumeBtn'),
+        pauseRestartBtn: document.getElementById('pauseRestartBtn'),
+        restartBtn: document.getElementById('restartBtn'),
+        soundBtn: document.getElementById('soundBtn')
+      };
+
+      const state = {
+        mode: 'start', // 'start' | 'playing' | 'paused' | 'level_clear' | 'game_over'
+        width: 960,
+        height: 540,
+        levelIndex: 0,
+        score: 0,
+        highScore: loadHighScore(),
+        combo: 1,
+        comboTimer: 0,
+        timeLeft: LEVELS[0].duration,
+        spawnTimer: 0,
+        aim: { x: 480, y: 240 },
+        launcherPull: 0,
+        launcherRecoil: 0,
+        targets: [],
+        darts: [],
+        particles: [],
+        popups: [],
+        mummyReactionTimer: 0,
+        mummyReactionText: '',
+        screenShake: 0,
+        lastFrameTime: 0,
+        elapsed: 0
+      };
+
+      function loadHighScore() {
+        try {
+          const val = parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10);
+          return Number.isFinite(val) && val > 0 ? val : 0;
+        } catch (_) {
+          return 0;
+        }
+      }
+
+      function saveHighScore(val) {
+        try {
+          localStorage.setItem(STORAGE_KEY, String(val));
+        } catch (_) {
+          // Ignore storage restrictions
+        }
+      }
+
+      // =========================================================================
+      // 4. RESPONSIVE CANVAS RESIZING
+      // =========================================================================
+      function resizeCanvas() {
+        const rect = canvasFrame.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(320, Math.floor(rect.width));
+        const h = Math.max(220, Math.floor(rect.height));
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        state.width = w;
+        state.height = h;
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      // =========================================================================
+      // 5. GAME FLOW & UI SYNC
+      // =========================================================================
+      function syncHUD() {
+        const lvl = LEVELS[state.levelIndex];
+        ui.score.textContent = String(state.score);
+        ui.combo.textContent = `x${state.combo}`;
+        ui.level.textContent = `Level ${lvl.level}/3`;
+        ui.time.textContent = `${Math.max(0, Math.ceil(state.timeLeft))}s`;
+        ui.highScore.textContent = String(state.highScore);
+      }
+
+      function startLevel(idx, resetScore = false) {
+        state.levelIndex = idx;
+        const lvl = LEVELS[idx];
+        if (resetScore) {
+          state.score = 0;
+        }
+        state.combo = 1;
+        state.comboTimer = 0;
+        state.timeLeft = lvl.duration;
+        state.spawnTimer = 0.2;
+        state.targets = [];
+        state.darts = [];
+        state.particles = [];
+        state.popups = [];
+        state.mummyReactionTimer = 0;
+        state.screenShake = 0;
+        state.mode = 'playing';
+
+        ui.startOverlay.classList.add('hidden');
+        ui.pauseOverlay.classList.add('hidden');
+        ui.endOverlay.classList.add('hidden');
+        syncHUD();
+      }
+
+      function togglePause() {
+        if (state.mode === 'playing') {
+          state.mode = 'paused';
+          ui.pauseOverlay.classList.remove('hidden');
+        } else if (state.mode === 'paused') {
+          state.mode = 'playing';
+          ui.pauseOverlay.classList.add('hidden');
+          state.lastFrameTime = performance.now();
+        }
+      }
+
+      function finishLevel() {
+        const lvl = LEVELS[state.levelIndex];
+        const passed = state.score >= lvl.targetScore;
+        const isLast = state.levelIndex >= LEVELS.length - 1;
+
+        if (state.score > state.highScore) {
+          state.highScore = state.score;
+          saveHighScore(state.highScore);
+        }
+
+        ui.finalScore.textContent = String(state.score);
+        ui.finalBest.textContent = String(state.highScore);
+
+        if (passed && !isLast) {
+          state.mode = 'level_clear';
+          sound.playLevelUp();
+          ui.endEmoji.textContent = '🎉';
+          ui.endTitle.textContent = `Level ${lvl.level} Clear!`;
+          ui.endMessage.textContent = `Shabash! Target ${lvl.targetScore} paar ho gaya. Agle kamre mein masti!`;
+          ui.nextOrReplayBtn.textContent = `Level ${lvl.level + 1} Khele ➡`;
+        } else if (passed && isLast) {
+          state.mode = 'game_over';
+          sound.playLevelUp();
+          ui.endEmoji.textContent = '👑';
+          ui.endTitle.textContent = 'Ghar Ka Champion!';
+          ui.endMessage.textContent = 'Wah! Saare 3 levels jeet liye! Aap ho असली Nishanebaaz!';
+          ui.nextOrReplayBtn.textContent = 'Phir Se Khele 🔄';
+        } else {
+          state.mode = 'game_over';
+          sound.playPenalty();
+          ui.endEmoji.textContent = '😅';
+          ui.endTitle.textContent = 'Koi Baat Nahi!';
+          ui.endMessage.textContent = `Level ${lvl.level} ke liye ${lvl.targetScore} points chahiye. Ek baar aur try karo!`;
+          ui.nextOrReplayBtn.textContent = 'Dobara Khele 🔄';
+        }
+
+        ui.endOverlay.classList.remove('hidden');
+        syncHUD();
+      }
+
+      // =========================================================================
+      // 6. TARGET SPAWNING & DART LAUNCHER
+      // =========================================================================
+      function spawnTarget() {
+        const lvl = LEVELS[state.levelIndex];
+        const roll = Math.random();
+        let pool;
+        if (roll < lvl.penaltyChance) {
+          pool = TARGET_TYPES.filter(t => t.kind === 'penalty');
+        } else if (roll < lvl.penaltyChance + 0.22) {
+          pool = TARGET_TYPES.filter(t => t.kind === 'bonus');
+        } else {
+          pool = TARGET_TYPES.filter(t => t.kind === 'normal');
+        }
+
+        const spec = pool[Math.floor(Math.random() * pool.length)];
+        const scale = Math.max(0.75, Math.min(1.15, state.width / 920));
+        const radius = spec.radius * scale;
+        const fromLeft = Math.random() < 0.5;
+        const baseSpeed = (85 + Math.random() * 75) * lvl.speedMult * (state.width / 900);
+
+        const yMin = state.height * 0.17;
+        const yMax = state.height * 0.68;
+        const startY = yMin + Math.random() * (yMax - yMin);
+
+        state.targets.push({
+          ...spec,
+          radius,
+          x: fromLeft ? -radius - 10 : state.width + radius + 10,
+          y: startY,
+          baseY: startY,
+          vx: fromLeft ? baseSpeed : -baseSpeed,
+          vy: (Math.random() - 0.5) * 40,
+          phase: Math.random() * Math.PI * 2,
+          rotation: 0,
+          squash: 1,
+          hitFlash: 0
+        });
+      }
+
+      function shootDart() {
+        if (state.mode !== 'playing') return;
+        const launcherX = state.width * 0.5;
+        const launcherY = state.height - 46;
+        const dx = state.aim.x - launcherX;
+        const dy = state.aim.y - launcherY;
+        const dist = Math.hypot(dx, dy) || 1;
+        const speed = Math.max(680, state.width * 0.92);
+
+        state.darts.push({
+          x: launcherX,
+          y: launcherY - 12,
+          vx: (dx / dist) * speed,
+          vy: (dy / dist) * speed,
+          angle: Math.atan2(dy, dx),
+          life: 1.4
+        });
+
+        state.launcherRecoil = 14;
+        sound.playShoot();
+      }
+
+      function addBurst(x, y, colors, count = 14) {
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+          const spd = 70 + Math.random() * 190;
+          state.particles.push({
+            x,
+            y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 40,
+            size: 5 + Math.random() * 6,
+            color: colors[i % colors.length],
+            life: 0.55 + Math.random() * 0.25,
+            maxLife: 0.8
+          });
+        }
+      }
+
+      function addPopup(x, y, text, color) {
+        state.popups.push({
+          x,
+          y,
+          text,
+          color,
+          life: 0.95
+        });
+      }
+
+      // =========================================================================
+      // 7. UPDATE LOOP
+      // =========================================================================
+      function update(dt) {
+        state.elapsed += dt;
+        state.launcherRecoil = Math.max(0, state.launcherRecoil - dt * 65);
+        state.screenShake = Math.max(0, state.screenShake - dt * 28);
+
+        // Update particles & popups even during brief moments
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 320 * dt;
+          p.life -= dt;
+          if (p.life <= 0) state.particles.splice(i, 1);
+        }
+
+        for (let i = state.popups.length - 1; i >= 0; i--) {
+          const pop = state.popups[i];
+          pop.y -= 58 * dt;
+          pop.life -= dt;
+          if (pop.life <= 0) state.popups.splice(i, 1);
+        }
+
+        if (state.mode !== 'playing') return;
+
+        // Timer
+        state.timeLeft -= dt;
+        if (state.timeLeft <= 0) {
+          state.timeLeft = 0;
+          finishLevel();
+          return;
+        }
+
+        // Combo decay
+        if (state.combo > 1) {
+          state.comboTimer -= dt;
+          if (state.comboTimer <= 0) {
+            state.combo = 1;
+          }
+        }
+
+        if (state.mummyReactionTimer > 0) {
+          state.mummyReactionTimer -= dt;
+        }
+
+        // Spawning
+        const lvl = LEVELS[state.levelIndex];
+        state.spawnTimer -= dt;
+        if (state.spawnTimer <= 0) {
+          spawnTarget();
+          state.spawnTimer = lvl.spawnInterval * (0.75 + Math.random() * 0.5);
+        }
+
+        // Update targets
+        for (let i = state.targets.length - 1; i >= 0; i--) {
+          const t = state.targets[i];
+          t.phase += dt * 5.2;
+          t.x += t.vx * dt;
+
+          if (t.motion === 'bounce') {
+            t.y = t.baseY + Math.abs(Math.sin(t.phase * 0.9)) * -42;
+            t.squash = 1 + Math.sin(t.phase * 1.8) * 0.12;
+          } else if (t.motion === 'wobble') {
+            t.y = t.baseY + Math.sin(t.phase * 0.7) * 14;
+            t.rotation = Math.sin(t.phase * 1.5) * 0.25;
+          } else if (t.motion === 'spin') {
+            t.rotation += dt * 6.5;
+          } else if (t.motion === 'arc') {
+            t.y = t.baseY + Math.sin(t.phase * 0.65) * 48;
+          } else if (t.motion === 'float') {
+            t.y = t.baseY + Math.cos(t.phase * 0.55) * 24;
+          } else if (t.motion === 'zig') {
+            t.y = t.baseY + Math.sin(t.phase * 2.4) * 32;
+            t.rotation = Math.cos(t.phase * 2.4) * 0.35;
+          }
+
+          if (t.x < -140 || t.x > state.width + 140) {
+            state.targets.splice(i, 1);
+          }
+        }
+
+        // Update darts & check collisions
+        for (let i = state.darts.length - 1; i >= 0; i--) {
+          const d = state.darts[i];
+          d.x += d.vx * dt;
+          d.y += d.vy * dt;
+          d.life -= dt;
+
+          let hit = false;
+          for (let j = state.targets.length - 1; j >= 0; j--) {
+            const t = state.targets[j];
+            const dist = Math.hypot(d.x - t.x, d.y - t.y);
+            if (dist <= t.radius + 14) {
+              hit = true;
+              state.targets.splice(j, 1);
+
+              if (t.kind === 'penalty') {
+                state.score = Math.max(0, state.score + t.points);
+                state.combo = 1;
+                state.screenShake = 12;
+                state.mummyReactionTimer = 1.6;
+                state.mummyReactionText = t.id === 'belan'
+                  ? 'Arey! Mummy ka Belan lag gaya! 😅'
+                  : 'Arre! Golden Kalash bachao! 🙏';
+                sound.playPenalty();
+                addBurst(t.x, t.y, ['#ef4444', '#fbbf24', '#ffffff'], 16);
+                addPopup(t.x, t.y - 10, `${t.points} Oops!`, '#dc2626');
+              } else {
+                const isBonus = t.kind === 'bonus';
+                const earned = Math.round(t.points * state.combo);
+                state.score += earned;
+                state.combo = Math.min(5, state.combo + 1);
+                state.comboTimer = 3.2;
+                if (state.score > state.highScore) {
+                  state.highScore = state.score;
+                  saveHighScore(state.highScore);
+                }
+                sound.playHit(isBonus);
+                addBurst(
+                  t.x,
+                  t.y,
+                  isBonus ? ['#22c55e', '#facc15', '#38bdf8'] : ['#fb923c', '#facc15', '#f472b6'],
+                  isBonus ? 20 : 14
+                );
+                addPopup(
+                  t.x,
+                  t.y - 10,
+                  isBonus ? `+${earned} BONUS!` : `+${earned} ${t.label}!`,
+                  isBonus ? '#059669' : '#ea580c'
+                );
+              }
+              break;
+            }
+          }
+
+          if (hit || d.life <= 0 || d.x < -40 || d.x > state.width + 40 || d.y < -40 || d.y > state.height + 40) {
+            state.darts.splice(i, 1);
+          }
+        }
+
+        syncHUD();
+      }
+
+      // =========================================================================
+      // 8. RENDERING (Indian Living Room / Kitchen Scene + Targets + Launcher)
+      // =========================================================================
+      function drawRoomBackground() {
+        const w = state.width;
+        const h = state.height;
+
+        // Warm sunlit wall gradient
+        const wallGrad = ctx.createLinearGradient(0, 0, 0, h * 0.78);
+        wallGrad.addColorStop(0, '#fef3c7');
+        wallGrad.addColorStop(1, '#fde68a');
+        ctx.fillStyle = wallGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Decorative arch/border strip
+        ctx.fillStyle = '#f97316';
+        ctx.fillRect(0, h * 0.73, w, 10);
+
+        // Wooden floor
+        const floorGrad = ctx.createLinearGradient(0, h * 0.74, 0, h);
+        floorGrad.addColorStop(0, '#d97706');
+        floorGrad.addColorStop(1, '#92400e');
+        ctx.fillStyle = floorGrad;
+        ctx.fillRect(0, h * 0.74, w, h * 0.26);
+
+        // Window on left with soft sunlight
+        const winX = w * 0.08;
+        const winY = h * 0.14;
+        const winW = Math.min(140, w * 0.16);
+        const winH = Math.min(150, h * 0.30);
+        ctx.fillStyle = '#bae6fd';
+        ctx.beginPath();
+        ctx.roundRect(winX, winY, winW, winH, 16);
+        ctx.fill();
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+
+        // Kitchen shelf / spice rack hint on right
+        const shelfX = w * 0.76;
+        const shelfY = h * 0.22;
+        ctx.fillStyle = '#b45309';
+        ctx.beginPath();
+        ctx.roundRect(shelfX, shelfY, w * 0.17, 14, 7);
+        ctx.fill();
+
+        // Level banner text inside room
+        const lvl = LEVELS[state.levelIndex];
+        ctx.save();
+        ctx.fillStyle = 'rgba(124, 45, 18, 0.22)';
+        ctx.font = `700 ${Math.max(14, Math.round(w * 0.022))}px Fredoka, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(`🏠 ${lvl.name} • Target: ${lvl.targetScore} pts`, w * 0.5, h * 0.10);
+        ctx.restore();
+      }
+
+      function drawTargets() {
+        for (const t of state.targets) {
+          ctx.save();
+          ctx.translate(t.x, t.y);
+          ctx.rotate(t.rotation);
+          ctx.scale(t.squash, 2 - t.squash);
+
+          // Glow ring for bonus / penalty
+          if (t.kind === 'bonus') {
+            ctx.beginPath();
+            ctx.arc(0, 0, t.radius + 7, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(34, 197, 94, 0.24)';
+            ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#16a34a';
+            ctx.stroke();
+          } else if (t.kind === 'penalty') {
+            ctx.beginPath();
+            ctx.arc(0, 0, t.radius + 7, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.22)';
+            ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#dc2626';
+            ctx.setLineDash([6, 5]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          } else {
+            ctx.beginPath();
+            ctx.arc(0, 0, t.radius + 3, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+            ctx.fill();
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = '#f59e0b';
+            ctx.stroke();
+          }
+
+          // Emoji target
+          ctx.font = `${Math.round(t.radius * 1.22)}px "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(t.emoji, 0, 2);
+
+          // Tiny friendly label
+          ctx.rotate(-t.rotation);
+          ctx.font = '700 12px Fredoka, sans-serif';
+          ctx.fillStyle = t.kind === 'penalty' ? '#991b1b' : '#451a03';
+          ctx.fillText(t.label, 0, t.radius + 17);
+
+          ctx.restore();
+        }
+      }
+
+      function drawDarts() {
+        for (const d of state.darts) {
+          ctx.save();
+          ctx.translate(d.x, d.y);
+          ctx.rotate(d.angle);
+
+          // Foam dart shaft
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.roundRect(-22, -4, 24, 8, 4);
+          ctx.fill();
+
+          // Soft suction tip
+          ctx.fillStyle = '#ec4899';
+          ctx.beginPath();
+          ctx.arc(4, 0, 8, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Tail fins
+          ctx.fillStyle = '#0ea5e9';
+          ctx.beginPath();
+          ctx.moveTo(-22, 0);
+          ctx.lineTo(-32, -9);
+          ctx.lineTo(-16, 0);
+          ctx.lineTo(-32, 9);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.restore();
+        }
+      }
+
+      function drawLauncherAndCrosshair() {
+        const lx = state.width * 0.5;
+        const ly = state.height - 42 + state.launcherRecoil;
+        const angle = Math.atan2(state.aim.y - ly, state.aim.x - lx);
+
+        // Dotted aim guide
+        ctx.save();
+        ctx.beginPath();
+        ctx.setLineDash([7, 9]);
+        ctx.moveTo(lx, ly);
+        ctx.lineTo(state.aim.x, state.aim.y);
+        ctx.strokeStyle = 'rgba(234, 88, 12, 0.45)';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+
+        // Launcher base
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.rotate(angle + Math.PI / 2);
+
+        // Y-shaped rubber-band slingshot / dart launcher
+        ctx.strokeStyle = '#9a3412';
+        ctx.lineWidth = 10;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-18, 4);
+        ctx.lineTo(-24, -22);
+        ctx.moveTo(18, 4);
+        ctx.lineTo(24, -22);
+        ctx.moveTo(0, 22);
+        ctx.lineTo(0, 2);
+        ctx.lineTo(-18, 4);
+        ctx.moveTo(0, 2);
+        ctx.lineTo(18, 4);
+        ctx.stroke();
+
+        // Loaded foam dart
+        ctx.fillStyle = '#ec4899';
+        ctx.beginPath();
+        ctx.arc(0, -30, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(-4, -26, 8, 22);
+
+        ctx.restore();
+
+        // Friendly Crosshair
+        ctx.save();
+        ctx.translate(state.aim.x, state.aim.y);
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 20, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(-27, 0);
+        ctx.lineTo(-12, 0);
+        ctx.moveTo(12, 0);
+        ctx.lineTo(27, 0);
+        ctx.moveTo(0, -27);
+        ctx.lineTo(0, -12);
+        ctx.moveTo(0, 12);
+        ctx.lineTo(0, 27);
+        ctx.stroke();
+
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(0, 0, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawEffects() {
+        for (const p of state.particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        for (const pop of state.popups) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, pop.life * 1.3);
+          ctx.font = '700 20px Fredoka, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = '#ffffff';
+          ctx.strokeText(pop.text, pop.x, pop.y);
+          ctx.fillStyle = pop.color;
+          ctx.fillText(pop.text, pop.x, pop.y);
+          ctx.restore();
+        }
+
+        if (state.mummyReactionTimer > 0 && state.mummyReactionText) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, state.mummyReactionTimer);
+          const pillW = Math.min(state.width - 40, 380);
+          const pillX = (state.width - pillW) / 2;
+          ctx.fillStyle = '#fef2f2';
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.roundRect(pillX, state.height * 0.16, pillW, 42, 21);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#991b1b';
+          ctx.font = '700 17px Fredoka, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(state.mummyReactionText, state.width / 2, state.height * 0.16 + 21);
+          ctx.restore();
+        }
+      }
+
+      function render() {
+        ctx.save();
+        if (state.screenShake > 0) {
+          const sx = (Math.random() - 0.5) * state.screenShake;
+          const sy = (Math.random() - 0.5) * state.screenShake;
+          ctx.translate(sx, sy);
+        }
+
+        drawRoomBackground();
+        drawTargets();
+        drawDarts();
+        drawEffects();
+        drawLauncherAndCrosshair();
+        ctx.restore();
+      }
+
+      function loop(now) {
+        if (!state.lastFrameTime) state.lastFrameTime = now;
+        const dt = Math.min(0.05, (now - state.lastFrameTime) / 1000);
+        state.lastFrameTime = now;
+
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      // =========================================================================
+      // 9. INPUT HANDLERS (Mouse + Spacebar + Buttons)
+      // =========================================================================
+      function updateAimFromEvent(e) {
+        const rect = canvas.getBoundingClientRect();
+        state.aim.x = Math.max(0, Math.min(state.width, e.clientX - rect.left));
+        state.aim.y = Math.max(0, Math.min(state.height, e.clientY - rect.top));
+      }
+
+      canvas.addEventListener('pointermove', updateAimFromEvent);
+      canvas.addEventListener('pointerdown', (e) => {
+        updateAimFromEvent(e);
+        shootDart();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space') {
+          e.preventDefault();
+          if (state.mode === 'playing') {
+            shootDart();
+          }
+        } else if (e.code === 'KeyP' || e.code === 'Escape') {
+          if (state.mode === 'playing' || state.mode === 'paused') {
+            togglePause();
+          }
+        }
+      });
+
+      ui.startBtn.addEventListener('click', () => startLevel(0, true));
+      ui.pauseBtn.addEventListener('click', togglePause);
+      ui.resumeBtn.addEventListener('click', togglePause);
+      ui.restartBtn.addEventListener('click', () => startLevel(0, true));
+      ui.pauseRestartBtn.addEventListener('click', () => startLevel(0, true));
+
+      ui.nextOrReplayBtn.addEventListener('click', () => {
+        if (state.mode === 'level_clear') {
+          startLevel(state.levelIndex + 1, false);
+        } else {
+          startLevel(0, true);
+        }
+      });
+
+      ui.soundBtn.addEventListener('click', () => {
+        sound.enabled = !sound.enabled;
+        ui.soundBtn.textContent = sound.enabled ? '🔊 Awaaz: ON' : '🔇 Awaaz: OFF';
+        if (sound.enabled) sound.playHit(false);
+      });
+
+      // Initialize HUD & start animation loop
+      syncHUD();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
